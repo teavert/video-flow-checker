@@ -506,6 +506,17 @@ video {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-block: 14px;
+  font-size: .875rem;
+}
+.intro .mode-note { font-size: .875rem; }
+.review small { display: block; padding-top: 8px; }
 progress {
   width: 100%;
   accent-color: var(--action);

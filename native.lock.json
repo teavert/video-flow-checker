@@ -1,0 +1,19 @@
+{
+  "platform": "win32",
+  "architecture": "x64",
+  "package": "mediapipe",
+  "version": "0.10.32",
+  "source": "https://pypi.org/project/mediapipe/0.10.32/#files",
+  "license": "Apache-2.0",
+  "wheel": {
+    "url": "https://files.pythonhosted.org/packages/fe/63/c9172142521fc334fa891be9ef6259a3790502041b395127d63755cb3f0b/mediapipe-0.10.32-py3-none-win_amd64.whl",
+    "bytes": 10211344,
+    "sha256": "438d98977a4e1b0f88070ad16537a328912f847ce9debf236da047b0b483cbfd"
+  },
+  "library": {
+    "entry": "mediapipe/tasks/c/libmediapipe.dll",
+    "path": ".models/native/mediapipe.dll",
+    "bytes": 26862080,
+    "sha256": "6dbb21a391cf79bead3d82efb00d02b3638435340c950545042b83194a5b87e7"
+  }
+}

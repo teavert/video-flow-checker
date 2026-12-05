@@ -2,6 +2,7 @@ node_modules/
 dist/
 public/models/
 .models/
+.local-build/
 test-results/
 playwright-report/
 __pycache__/

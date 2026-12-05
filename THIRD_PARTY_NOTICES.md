@@ -10,4 +10,8 @@ The model manifest records byte sizes and SHA-256 digests for each input and bro
 | Inter | The Inter Project Authors, SIL Open Font License 1.1. The browser loads the font from the app's static files. [Inter](https://rsms.me/inter/) |
 | Svelte | Svelte contributors, MIT. [Svelte](https://github.com/sveltejs/svelte) |
 
+The local Windows queue uses the unmodified MediaPipe C API DLL from Google's official 0.10.32 Windows x64 wheel, licensed under Apache 2.0. `native.lock.json` identifies the distribution and extracted binary by SHA-256. The wheel contains the same license text included here for MediaPipe. [MediaPipe wheel distribution](https://pypi.org/project/mediapipe/0.10.32/#files)
+
+The Node service uses Koffi 3.4.0 and ONNX Runtime Node 1.23.2, both distributed under the MIT license. FFmpeg and ffprobe come from the user's operating-system installation. Its distribution supplies the terms for that build. [Koffi](https://github.com/Koromix/koffi) · [ONNX Runtime Node](https://www.npmjs.com/package/onnxruntime-node/v/1.23.2) · [FFmpeg licensing](https://ffmpeg.org/legal.html)
+
 License texts and the ONNX Runtime third-party notices are in `scripts/licenses/` in the repository. A prepared site includes copies in `models/licenses/` alongside this notice.

@@ -1,3 +1,6 @@
 allowBuilds:
   esbuild: true
   protobufjs: false
+  # The Windows CPU binaries come in the pinned packages.
+  koffi: false
+  onnxruntime-node: false

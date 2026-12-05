@@ -1,15 +1,10 @@
 import type { FaceAnalysis } from './contracts'
 import { PoseGuide } from './flow'
 
-export interface ImportReport {
-	version: 1
-	durationMs: number
-	samples: number
-	usable: number
-	completedSteps: string[]
-	issues: Record<string, number>
-	warnings: Record<string, number>
-}
+import type { ImportReport } from '../shared-rules.mjs'
+
+export { qualityPassed, qualityPercent, type ImportReport } from '../shared-rules.mjs'
+
 // Pose and glasses guidance are evaluated by PoseGuide, independently of picture quality.
 const pictureIssues = new Set([
 	'no_face',
@@ -30,12 +25,6 @@ const pictureIssues = new Set([
 	'uneven_lighting',
 	'low_frame_rate'
 ])
-export function qualityPercent(report: ImportReport): number {
-	return report.samples ? Math.floor((1000 * report.usable) / report.samples) / 10 : 0
-}
-export function qualityPassed(report: ImportReport): boolean {
-	return report.samples > 0 && report.usable * 10 >= report.samples * 9
-}
 export class ImportAssessment {
 	private guide = new PoseGuide(0)
 	readonly report: ImportReport = {

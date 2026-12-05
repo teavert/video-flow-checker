@@ -1,10 +1,12 @@
 import type { FaceAnalysis, Pose } from './contracts'
 import { isEyeLevel } from './face-angle'
+import { GUIDE_STEPS } from '../shared-rules.mjs'
+
+export { GUIDE_STEPS }
 
 export const POSE_HOLD_MS = 1_500
 export const TURN_HOLD_MS = 500
 export const TURN_YAW_THRESHOLD = 0.22
-export const GUIDE_STEPS: readonly Pose[] = ['center', 'left', 'right', 'left', 'center']
 
 /** Leave room around the face for head turns in the full, unzoomed recording. */
 export function isVideoFaceTooClose(box: NonNullable<FaceAnalysis['box']>): boolean {
