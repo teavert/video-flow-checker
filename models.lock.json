@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "sources": {
+    "landmarker": {
+      "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      "file": "face_landmarker.task",
+      "bytes": 3758596,
+      "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
+    },
+    "glasses": {
+      "url": "https://github.com/mantasu/glasses-detector/releases/download/v1.0.0/classification_anyglasses_shufflenet_v2_x1_0.pth",
+      "file": "glasses.pth",
+      "bytes": 5203508,
+      "sha256": "d85091542fec29cb8a36596f4aaea62a6a1e4084720310ee3ffd2ce93de2d7ab"
+    }
+  },
+  "assets": [
+    {
+      "name": "landmarker-pose-v1",
+      "path": "mediapipe/0.10.32/face-landmarker-v1/face_landmarker-pose-v1.task",
+      "bytes": 2803152,
+      "sha256": "75d2b98c1b0c1811b072b8e8c69607fa9d346baec413357ceed2d9b20b415c3f",
+      "entries": [
+        {
+          "name": "face_detector.tflite",
+          "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+          "bytes": 229746
+        },
+        {
+          "name": "face_landmarks_detector.tflite",
+          "sha256": "c7d54204ce0448474c7f3fa9af494787c0965cbdd6f20fc72867e43046bd43d5",
+          "bytes": 2553590
+        },
+        {
+          "name": "geometry_pipeline_metadata_landmarks.binarypb",
+          "sha256": "bdbcda96dfcb7da883da124aaa2c55dee49770d934f0fcc71747f8c21bdc75b4",
+          "bytes": 19376
+        }
+      ]
+    },
+    {
+      "name": "vision_wasm_internal.js",
+      "path": "mediapipe/0.10.32/face-landmarker-v1/wasm/vision_wasm_internal.js",
+      "bytes": 204859,
+      "sha256": "518e4d37f19b3cbea209b6ecfdac4a8be2cac9e81c9f18f272cfbc49f0d177dc",
+      "packageFile": "@mediapipe/tasks-vision/wasm/vision_wasm_internal.js"
+    },
+    {
+      "name": "vision_wasm_internal.wasm",
+      "path": "mediapipe/0.10.32/face-landmarker-v1/wasm/vision_wasm_internal.wasm",
+      "bytes": 11453626,
+      "sha256": "cb3ec20026a9aecc2a81a93c25630ceb5389297ddb7a5f0bd61dd09cde606b9b",
+      "packageFile": "@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm"
+    },
+    {
+      "name": "vision_wasm_nosimd_internal.js",
+      "path": "mediapipe/0.10.32/face-landmarker-v1/wasm/vision_wasm_nosimd_internal.js",
+      "bytes": 204712,
+      "sha256": "428a11f5389bba20993cff812a30b6d87701f3834da23d2d880dba722965db80",
+      "packageFile": "@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.js"
+    },
+    {
+      "name": "vision_wasm_nosimd_internal.wasm",
+      "path": "mediapipe/0.10.32/face-landmarker-v1/wasm/vision_wasm_nosimd_internal.wasm",
+      "bytes": 10647962,
+      "sha256": "924274fcd5ac8985f6570a8573e7971b7bd2d580ba1b8f3beb0ba8f95db6347c",
+      "packageFile": "@mediapipe/tasks-vision/wasm/vision_wasm_nosimd_internal.wasm"
+    },
+    {
+      "name": "glasses",
+      "path": "glasses/v1/glasses.onnx",
+      "bytes": 5049114,
+      "sha256": "e60d1b502ad1ca6c2a65b64aab21efb59d538cd0841808c39f4b8af1988b52b8"
+    },
+    {
+      "name": "glasses-ort-wasm-simd-threaded.mjs",
+      "path": "glasses/v1/ort-wasm-simd-threaded.mjs",
+      "bytes": 20321,
+      "sha256": "90a557d15c02bac4504d95b67f431d8594635ed2a0a62a7f2cd83d090ff91d3e",
+      "packageFile": "onnxruntime-web/dist/ort-wasm-simd-threaded.mjs"
+    },
+    {
+      "name": "glasses-ort-wasm-simd-threaded.wasm",
+      "path": "glasses/v1/ort-wasm-simd-threaded.wasm",
+      "bytes": 11905541,
+      "sha256": "45eaee27761ad883742a8d4b8fce1538d60ce43b51adf1726fafccc59b8c1a15",
+      "packageFile": "onnxruntime-web/dist/ort-wasm-simd-threaded.wasm"
+    }
+  ]
+}

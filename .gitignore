@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/models/
+.models/
+test-results/
+playwright-report/
+__pycache__/
