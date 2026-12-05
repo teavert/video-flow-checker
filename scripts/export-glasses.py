@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from urllib.request import urlopen
 
 import numpy as np
 import onnxruntime as ort
@@ -10,11 +11,19 @@ import torch
 from torchvision.models import shufflenet_v2_x1_0
 
 cache = Path(sys.argv[1])
+cache.mkdir(parents=True, exist_ok=True)
 lock = json.loads((Path(__file__).resolve().parents[1] / "models.lock.json").read_text())
 source = lock["sources"]["glasses"]
 checkpoint = cache / source["file"]
-if hashlib.sha256(checkpoint.read_bytes()).hexdigest() != source["sha256"]:
+if checkpoint.exists():
+    source_bytes = checkpoint.read_bytes()
+else:
+    with urlopen(source["url"], timeout=120) as response:
+        source_bytes = response.read()
+if len(source_bytes) != source["bytes"] or hashlib.sha256(source_bytes).hexdigest() != source["sha256"]:
     raise ValueError("Upstream glasses checkpoint checksum mismatch")
+if not checkpoint.exists():
+    checkpoint.write_bytes(source_bytes)
 
 torch.manual_seed(0)
 model = shufflenet_v2_x1_0(weights=None)
@@ -33,4 +42,5 @@ with torch.no_grad():
 actual = session.run(None, {"image": sample.numpy()})[0]
 np.testing.assert_allclose(actual, expected, rtol=1e-4, atol=1e-4)
 print(f"Glasses export parity error: {np.max(np.abs(expected - actual)):.3g}")
+print(f"Exported ONNX SHA-256: {hashlib.sha256(output.read_bytes()).hexdigest()}")
 output.replace(cache / "glasses.onnx")

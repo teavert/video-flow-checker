@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -51,39 +50,8 @@ async function download(record) {
   return bytes
 }
 
-function run(command, args) {
-  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' })
-  if (result.error) throw result.error
-  if (result.status !== 0) throw new Error(`${command} exited with status ${result.status}.`)
-}
-
-function selectPython() {
-  const candidates = process.env.VIDEO_FLOW_PYTHON
-    ? [[process.env.VIDEO_FLOW_PYTHON]]
-    : [['python3.12'], ['python3'], ['python'], ['py', '-3.12']]
-  for (const [command, ...args] of candidates) {
-    const check = spawnSync(command, [...args, '-c', 'import sys; sys.exit(sys.version_info[:2] != (3, 12))'])
-    if (check.status === 0) return [command, ...args]
-  }
-  throw new Error('Install Python 3.12 with venv, or set VIDEO_FLOW_PYTHON to its executable path, then rerun pnpm models:setup.')
-}
-
-async function exportGlasses() {
-  await download(lock.sources.glasses)
-  const envDir = path.join(cache, 'venv')
-  const python = path.join(envDir, process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
-  const ready = spawnSync(python, ['--version'])
-  if (ready.status !== 0) {
-    const [command, ...args] = selectPython()
-    run(command, [...args, '-m', 'venv', envDir])
-  }
-  run(python, ['-m', 'pip', 'install', '--disable-pip-version-check', '--timeout', '120', '--only-binary=:all:',
-    '-r', path.join(root, 'scripts/export-requirements.txt')])
-  run(python, [path.join(root, 'scripts/export-glasses.py'), cache])
-  return readFile(path.join(cache, 'glasses.onnx'))
-}
-
 async function materialize(record) {
+  if (record.sourceFile) return readFile(path.join(root, record.sourceFile))
   if (record.packageFile) {
     const bytes = await readFile(path.join(root, 'node_modules', record.packageFile))
     // The pinned Emscripten loaders require this bridge inside ES module workers.
@@ -99,9 +67,6 @@ async function materialize(record) {
       entries[part.name] = [verify(full[part.name], part), { level: 0, mtime: new Date(1980, 0, 1) }]
     }
     return zipSync(entries)
-  }
-  if (record.name === 'glasses') {
-    return await readExisting(path.join(cache, 'glasses.onnx')) ?? await exportGlasses()
   }
   throw new Error(`Unknown model asset ${record.name}.`)
 }

@@ -348,7 +348,9 @@
                 >
                 <td class="review">
                   {#if result.status === "complete" || result.status === "error"}
-                    <details>
+                    <details ontoggle={(event) => {
+                      if (!event.currentTarget.open && preview?.id === entry.id) closePreview()
+                    }}>
                       <summary
                         >Details<span class="visually-hidden">
                           for {entry.file.name}</span

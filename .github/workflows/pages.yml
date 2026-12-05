@@ -21,9 +21,6 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test

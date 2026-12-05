@@ -6,7 +6,7 @@ Check a batch of saved videos against a five-step capture guide and export the r
 
 ## Run locally
 
-Install Node.js 24 or later, pnpm 12.10.1, and Python 3.12 with `venv`. From the project directory, run the following commands.
+Install Node.js 24 or later and pnpm 12.10.1. From the project directory, run the following commands.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,7 +14,7 @@ pnpm models:setup
 pnpm dev
 ```
 
-Open the local URL printed in the terminal in a current desktop browser. The first setup downloads the two model sources and installs CPU-only conversion tools in `.models/venv`. Allow several minutes for setup. If Python 3.12 has a custom installation path, set `VIDEO_FLOW_PYTHON` to its executable before running setup.
+Open the local URL printed in the terminal in a current desktop browser. The first setup downloads Google's 3.8 MB Face Landmarker bundle and prepares the browser assets. The glasses classifier ships with the repository.
 
 Once setup finishes, you can run the app with the network disconnected. Files, models, the font, and the analysis worker are all served locally. A prepared copy of `dist/` can also be served with any static HTTP server.
 
@@ -39,6 +39,13 @@ The build verifies the model and runtime checksums before generating `dist/`. Wi
 
 ## Model assets
 
-`models.lock.json` pins both source downloads and the eight generated or copied browser files. `pnpm models:setup` reuses verified local assets. The production site needs only the files under `dist/`. The Python environment and original checkpoints stay in the ignored `.models/` directory.
+`models.lock.json` pins the two original model sources and all eight browser files. Setup verifies and copies `models/glasses.onnx`, prepares the pose model from Google's bundle, and reuses verified local assets. The production site needs only the files under `dist/`.
 
 For an offline integrity check, run `node scripts/setup-models.mjs --verify`. If a checksum fails, remove the affected generated asset or cached source named by the error, then rerun setup. Model provenance, license texts, and transformations are documented in [the third-party notices](THIRD_PARTY_NOTICES.md).
+
+To inspect the original glasses conversion, activate a separate Python 3.12 environment and run the following commands. The optional exporter downloads the pinned upstream checkpoint, checks a test input against PyTorch, and writes a new ONNX file into `.models/export/`. Serialized hashes can vary between environments even when numerical parity passes. The app always uses the checked-in ONNX identified in the manifest.
+
+```sh
+python -m pip install --only-binary=:all: -r scripts/export-requirements.txt
+python scripts/export-glasses.py .models/export
+```

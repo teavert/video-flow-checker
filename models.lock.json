@@ -68,6 +68,7 @@
     },
     {
       "name": "glasses",
+      "sourceFile": "models/glasses.onnx",
       "path": "glasses/v1/glasses.onnx",
       "bytes": 5049114,
       "sha256": "e60d1b502ad1ca6c2a65b64aab21efb59d538cd0841808c39f4b8af1988b52b8"
