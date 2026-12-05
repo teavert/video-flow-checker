@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { unzipSync, zipSync } from 'fflate'
@@ -117,9 +117,14 @@ try {
     if (verifyOnly) throw new Error(`Missing ${record.path}. Run pnpm models:setup first.`)
     await writeAsset(file, verify(await materialize(record), record))
   }
-  if (!verifyOnly) {
-    await cp(path.join(root, 'scripts/licenses'), path.join(publicModels, 'licenses'), { recursive: true })
-    await cp(path.join(root, 'THIRD_PARTY_NOTICES.md'), path.join(publicModels, 'THIRD_PARTY_NOTICES.md'))
+  const licenses = await readdir(path.join(root, 'scripts/licenses'))
+  for (const relative of ['THIRD_PARTY_NOTICES.md', ...licenses.map((file) => `licenses/${file}`)]) {
+    const source = relative.startsWith('licenses/') ? path.join('scripts', relative) : relative
+    const expected = await readFile(path.join(root, source))
+    const target = path.join(publicModels, relative)
+    if ((await readExisting(target))?.equals(expected)) continue
+    if (verifyOnly) throw new Error(`Missing or outdated ${relative}. Run pnpm models:setup.`)
+    await writeAsset(target, expected)
   }
   console.log(`Verified ${lock.assets.length} pinned browser model and runtime assets.`)
 } catch (error) {
