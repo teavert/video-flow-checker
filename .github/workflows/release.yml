@@ -1,0 +1,32 @@
+name: Release Windows queue
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm native:setup
+      - run: pnpm models:setup
+      - run: pnpm build
+      - run: node scripts/package-windows.mjs
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create $env:GITHUB_REF_NAME
+          "release/video-flow-checker-$($env:GITHUB_REF_NAME.Substring(1))-win-x64.zip"
+          --title "Video Flow Checker $env:GITHUB_REF_NAME" --generate-notes

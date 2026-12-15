@@ -14,4 +14,6 @@ The local Windows queue uses the unmodified MediaPipe C API DLL from Google's of
 
 The Node service uses Koffi 3.4.0 and ONNX Runtime Node 1.23.2, both distributed under the MIT license. FFmpeg and ffprobe come from the user's operating-system installation. Its distribution supplies the terms for that build. [Koffi](https://github.com/Koromix/koffi) · [ONNX Runtime Node](https://www.npmjs.com/package/onnxruntime-node/v/1.23.2) · [FFmpeg licensing](https://ffmpeg.org/legal.html)
 
+The Windows release zip also bundles the Node.js 24 runtime (OpenJS Foundation and contributors, MIT, with notices for its bundled components) and the Windows x64 CPU binaries of ONNX Runtime Node. Their license texts are in the zip's `licenses/` folder with Koffi's. [Node.js license](https://github.com/nodejs/node/blob/main/LICENSE)
+
 License texts and the ONNX Runtime third-party notices are in `scripts/licenses/` in the repository. A prepared site includes copies in `models/licenses/` alongside this notice.

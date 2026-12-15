@@ -4,7 +4,13 @@ Check saved MP4 or WebM recordings against a five-step capture guide and export 
 
 [Open Video Flow Checker](https://teavert.github.io/video-flow-checker/)
 
-## Run the Windows desktop queue
+## Download the Windows desktop queue
+
+Download `video-flow-checker-<version>-win-x64.zip` from the [latest release](https://github.com/teavert/video-flow-checker/releases/latest) and extract it. Node.js and the analysis models are included. Install a Windows build of FFmpeg that includes `ffmpeg` and `ffprobe`, add its `bin` directory to your PATH, then double-click **Start Video Flow Checker.cmd** and open [the local queue](http://127.0.0.1:5173/). The queue works as described below.
+
+To publish a release, set the version in `package.json`, then push a matching tag such as `v1.0.0`. The **Release Windows queue** workflow tests, packages and attaches the zip. To build the zip yourself on Windows x64 with Node.js 24, run `pnpm native:setup`, `pnpm models:setup` and `pnpm build`, then `node scripts/package-windows.mjs`.
+
+## Run the Windows desktop queue from source
 
 Use Windows x64, x64 Node.js 24 or later, and pnpm 12.10.1. Install a Windows build of FFmpeg that includes both `ffmpeg` and `ffprobe` and add its `bin` directory to your PATH. Open a new PowerShell window in the project directory. [Node.js downloads](https://nodejs.org/en/download/) · [FFmpeg Windows builds](https://ffmpeg.org/download.html)
 

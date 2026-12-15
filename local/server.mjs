@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { mkdir, readFile, realpath, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createServer as createGuard } from "node:net";
@@ -9,7 +9,6 @@ import { dirname, extname, join, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { build } from "esbuild";
 import { Queue } from "./queue.mjs";
 import { createQueueApi } from "./api.mjs";
 import { createScheduler, workerLimit } from "./scheduler.mjs";
@@ -39,19 +38,9 @@ const index = (await readFile(join(dist, "index.html"), "utf8")).replace(
   "<head>",
   '<head><meta name="video-flow-mode" content="local">',
 );
-const bundle = await build({
-  entryPoints: [join(root, "local/native/worker.ts")],
-  outdir: ".local-build",
-  entryNames: "worker-[hash]",
-  outExtension: { ".js": ".mjs" },
-  metafile: true,
-  bundle: true,
-  platform: "node",
-  target: "node24",
-  format: "esm",
-  packages: "external",
-});
-const workerFile = resolve(Object.keys(bundle.metafile.outputs)[0]);
+// The Windows release ships a prebuilt worker and no build tools.
+const prebuilt = join(root, "local/worker.mjs");
+const workerFile = existsSync(prebuilt) ? prebuilt : await (await import("./build-worker.mjs")).buildWorker(".local-build");
 await new Promise((done, fail) => {
   const worker = new Worker(workerFile, { workerData: { preflight: true } });
   let ready = false;
