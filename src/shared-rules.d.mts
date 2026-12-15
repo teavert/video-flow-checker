@@ -10,10 +10,12 @@ export interface ImportReport {
   warnings: Record<string, number>
 }
 
+export const MAX_VIDEO_MIB: number
 export const LIMIT_BYTES: number
 export const GUIDE_STEPS: readonly Pose[]
 
 export function fileIssue(file: {name: string; type: string; size: number}): string | undefined
+export function fileSizeIssue(size: number): string | undefined
 export function qualityPercent(report: ImportReport): number
 export function qualityPassed(report: ImportReport): boolean
 export function guidePassed(report: ImportReport): boolean

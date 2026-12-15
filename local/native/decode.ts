@@ -3,6 +3,8 @@ import { stat } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
 import type { Readable } from 'node:stream'
+import { fileSizeIssue } from '../../src/shared-rules.mjs'
+import { FrameRate } from '../../src/analysis/frame-rate'
 import type { Image } from './frame'
 
 const exec = promisify(execFile)
@@ -13,8 +15,8 @@ const videoInput = ['-protocol_whitelist', 'file,pipe', '-format_whitelist', 'mo
 
 async function probe(file: string, signal: AbortSignal): Promise<number | null> {
 	const info = await stat(file)
-	if (info.size > 32 * 1024 * 1024) throw new Error('This file exceeds the 32 MiB limit.')
-	if (!info.size) throw new Error('This file is empty.')
+	const sizeIssue = fileSizeIssue(info.size)
+	if (sizeIssue) throw new Error(sizeIssue)
 	let metadata
 	try {
 		const { stdout } = await exec(
@@ -85,7 +87,12 @@ class PixelReader {
 export async function decodeVideo(
 	file: string,
 	signal: AbortSignal,
-	consume: (frame: Image, milliseconds: number, duration: number | null) => Promise<void>
+	consume: (
+		frame: Image,
+		milliseconds: number,
+		duration: number | null,
+		frameRate: number | undefined
+	) => Promise<void>
 ): Promise<number> {
 	const duration = await probe(file, signal)
 	signal.throwIfAborted()
@@ -140,6 +147,7 @@ export async function decodeVideo(
 	let nominalFrameSeconds = 0
 	let end = 0
 	let samples = 0
+	const frameRate = new FrameRate()
 	try {
 		for await (const line of log) {
 			signal.throwIfAborted()
@@ -170,6 +178,7 @@ export async function decodeVideo(
 					seconds + (Number.isFinite(frameDuration) && frameDuration > 0 ? frameDuration : fallback)
 				)
 				lastSource = seconds
+				frameRate.add(seconds)
 				// Use the stream time base above to avoid rounding valid 180-second clips upward.
 				if (end > MAX_DURATION + 0.00001)
 					throw new Error('This video exceeds the three-minute limit.')
@@ -180,7 +189,12 @@ export async function decodeVideo(
 			if (!(width > 0 && height > 0 && width * height <= MAX_PIXELS))
 				throw new Error('Video dimensions exceed the local decoder memory limit.')
 			const data = await pixels.read(width * height * 3)
-			await consume({ data, width, height, channels: 3 }, seconds * 1000, duration)
+			await consume(
+				{ data, width, height, channels: 3 },
+				seconds * 1000,
+				duration,
+				frameRate.at(seconds)
+			)
 			samples++
 		}
 		const code = await exited

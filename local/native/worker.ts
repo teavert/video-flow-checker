@@ -19,10 +19,10 @@ async function analyze() {
 		assessment.report.durationMs = await decodeVideo(
 			workerData.filePath,
 			signal,
-			async (image, timestamp, duration) => {
+			async (image, timestamp, duration, frameRate) => {
 				analyzer ??= await FrameAnalyzer.create()
 				signal.throwIfAborted()
-				assessment.add(await analyzer.frame(image, timestamp))
+				assessment.add(await analyzer.frame(image, timestamp, frameRate))
 				signal.throwIfAborted()
 				port!.postMessage({ type: 'progress', seconds: timestamp / 1000, duration })
 			}

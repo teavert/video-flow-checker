@@ -6,7 +6,10 @@ export { GUIDE_STEPS }
 
 export const POSE_HOLD_MS = 1_500
 export const TURN_HOLD_MS = 500
-export const TURN_YAW_THRESHOLD = 0.22
+// Degrees of matrix yaw. On MediaPipe's canonical face these equal the former
+// nose-offset ratios of 0.16 and 0.22 (ratio ≈ 0.484 · tan(yaw)).
+export const CENTER_YAW_DEGREES = 18
+export const TURN_YAW_DEGREES = 24
 
 /** Leave room around the face for head turns in the full, unzoomed recording. */
 export function isVideoFaceTooClose(box: NonNullable<FaceAnalysis['box']>): boolean {
@@ -27,10 +30,10 @@ export function isRecentAnalysis(analysis: FaceAnalysis | null, now: number): bo
 /** The preview is mirrored: turning to the user's left moves the nose right in the raw frame. */
 export function matchesPose(yaw: number, pose: Pose): boolean {
 	return pose === 'center'
-		? Math.abs(yaw) < 0.16
+		? Math.abs(yaw) < CENTER_YAW_DEGREES
 		: pose === 'left'
-			? yaw > TURN_YAW_THRESHOLD
-			: yaw < -TURN_YAW_THRESHOLD
+			? yaw > TURN_YAW_DEGREES
+			: yaw < -TURN_YAW_DEGREES
 }
 
 export class PoseGuide {
@@ -55,6 +58,7 @@ export class PoseGuide {
 			(this.lastAnalysisTimestamp === null || analysis.timestamp > this.lastAnalysisTimestamp) &&
 			analysis.faceCount === 1 &&
 			analysis.issues.length === 0 &&
+			!analysis.blurBlocksPose &&
 			isEyeLevel(analysis) &&
 			matchesPose(analysis.yaw, this.pose)
 		// Slow devices still need continuous holds, with enough time for the next inference.

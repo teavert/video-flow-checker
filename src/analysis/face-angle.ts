@@ -2,10 +2,11 @@ import type { Matrix } from '@mediapipe/tasks-vision'
 
 export const MAX_PITCH_DEGREES = 12
 
-/** MediaPipe returns a column-major similarity transform. Use XYZ Euler pitch
+/** MediaPipe returns a column-major similarity transform. Use XYZ Euler angles
  * (R = Rz * Ry * Rx), removing uniform scale before separating yaw and pitch.
+ * Returns the rotation scaled to unit axes, or null for an invalid transform.
  */
-export function pitchFromMatrix(matrix: Matrix | undefined): number | null {
+function rotation(matrix: Matrix | undefined): number[] | null {
 	if (
 		!matrix ||
 		matrix.rows !== 4 ||
@@ -35,10 +36,23 @@ export function pitchFromMatrix(matrix: Matrix | undefined): number | null {
 		Math.abs(m[15] - 1) > 1e-6
 	)
 		return null
+	return m.slice(0, 11).map((value) => value / scale)
+}
+
+export function pitchFromMatrix(matrix: Matrix | undefined): number | null {
+	const r = rotation(matrix)
 	// The pitch decomposition is undefined at a 90-degree yaw.
-	if (Math.hypot(m[0], m[1]) / scale < 0.1) return null
-	const pitch = (Math.atan2(m[6], m[10]) * 180) / Math.PI
+	if (!r || Math.hypot(r[0], r[1]) < 0.1) return null
+	const pitch = (Math.atan2(r[6], r[10]) * 180) / Math.PI
 	return Number.isFinite(pitch) ? pitch : null
+}
+
+/** Positive when the nose moves toward +x in the raw (unmirrored) frame. */
+export function yawFromMatrix(matrix: Matrix | undefined): number | null {
+	const r = rotation(matrix)
+	if (!r) return null
+	const yaw = (Math.atan2(-r[2], Math.hypot(r[0], r[1])) * 180) / Math.PI
+	return Number.isFinite(yaw) ? yaw : null
 }
 
 export function isEyeLevel(analysis: { pitchDegrees?: number | null }): boolean {

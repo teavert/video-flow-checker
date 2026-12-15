@@ -85,7 +85,7 @@ export class FrameAnalyzer {
 		}
 	}
 
-	async frame(source: Image, timestamp: number): Promise<FaceAnalysis> {
+	async frame(source: Image, timestamp: number, frameRate?: number): Promise<FaceAnalysis> {
 		const start = performance.now()
 		const scale = Math.min(1, 640 / Math.max(source.width, source.height))
 		const width = Math.max(1, Math.round(source.width * scale)),
@@ -103,6 +103,7 @@ export class FrameAnalyzer {
 			height,
 			sourceWidth: source.width,
 			sourceHeight: source.height,
+			frameRate,
 			scaledPixels: () => smallPixels,
 			cropPixels: (box) => crop(source, box, 160, 160)
 		})

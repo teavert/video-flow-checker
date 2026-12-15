@@ -1,4 +1,4 @@
-const MAX_VIDEO_MIB = 32
+export const MAX_VIDEO_MIB = 256
 const MIN_USABLE_PERCENT = 90
 
 export const LIMIT_BYTES = MAX_VIDEO_MIB * 1024 * 1024
@@ -8,6 +8,10 @@ export function fileIssue({name, type, size}) {
   if (!/\.(mp4|webm)$/i.test(name) && !['video/mp4', 'video/webm'].includes(type)) {
     return 'Choose an MP4 or WebM video.'
   }
+  return fileSizeIssue(size)
+}
+
+export function fileSizeIssue(size) {
   if (!size) return 'This file is empty.'
   if (size > LIMIT_BYTES) return `This file exceeds the ${MAX_VIDEO_MIB} MiB limit.`
 }

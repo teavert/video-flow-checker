@@ -1,12 +1,13 @@
 import type { FaceAnalysis } from './contracts'
-import { isVideoFaceTooClose } from './flow'
-import { isEyeLevel, pitchFromMatrix } from './face-angle'
-import { analyzeVideoPixels, videoQuality } from './video-quality'
+import { isVideoFaceTooClose, TURN_YAW_DEGREES } from './flow'
+import { isEyeLevel, pitchFromMatrix, yawFromMatrix } from './face-angle'
+import { analyzeVideoPixels, featuresAreReadable, videoQuality } from './video-quality'
 
 export type Box = NonNullable<FaceAnalysis['box']>
+type Point = { x: number; y: number }
 export interface FrameDetection {
 	count: number
-	points: readonly { x: number; y: number }[]
+	points: readonly Point[]
 	matrix?: Parameters<typeof pitchFromMatrix>[0]
 }
 
@@ -21,6 +22,29 @@ interface Frame {
 }
 
 const CENTER: Box = { x: 0.15, y: 0.05, width: 0.7, height: 0.9 }
+const CROP_SIZE = 160
+// Keyframes and quality refreshes requantize a still picture by a few levels.
+// Any one sample moving further counts as motion, so a person holding still is not frozen.
+const FROZEN_TOLERANCE = 8
+// Eye corners, nose tip, and mouth corners in the MediaPipe mesh.
+const FEATURE_LANDMARKS = [[33, 133], [362, 263], [1, 1], [61, 291]] as const
+
+function isInFrame(point: Point | undefined): point is Point {
+	return !!point && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1
+}
+
+function featureCenters(face: readonly Point[], box: Box): Point[] {
+	const centers: Point[] = []
+	for (const [first, last] of FEATURE_LANDMARKS) {
+		const a = face[first],
+			b = face[last]
+		if (!isInFrame(a) || !isInFrame(b)) return []
+		const x = ((a.x + b.x) / 2 - box.x) / box.width
+		const y = ((a.y + b.y) / 2 - box.y) / box.height
+		centers.push({ x, y })
+	}
+	return centers
+}
 
 /** Both inference engines feed the same rule set, using decoded media timestamps. */
 export class FrameChecks {
@@ -57,9 +81,8 @@ export class FrameChecks {
 			result.facePixels = result.box.width * frame.sourceWidth
 			const close = isVideoFaceTooClose(result.box)
 			if (close) result.issues.push('face_too_close')
-			result.yaw =
-				(face[1].x - (face[33].x + face[263].x) / 2) /
-				Math.max(0.01, Math.abs(face[263].x - face[33].x))
+			// The fitted 3D pose does not depend on one person's nose depth, glasses, or lens.
+			result.yaw = yawFromMatrix(detection.matrix) ?? NaN
 
 			const cropX = Math.floor(minX * width),
 				cropY = Math.floor(minY * height)
@@ -88,7 +111,9 @@ export class FrameChecks {
 				}
 			if (
 				fingerprint.length !== this.lastFingerprint.length ||
-				fingerprint.some((value, index) => value !== this.lastFingerprint[index])
+				fingerprint.some(
+					(value, index) => Math.abs(value - this.lastFingerprint[index]) > FROZEN_TOLERANCE
+				)
 			) {
 				this.lastFingerprint = fingerprint
 				this.frozenSince = timestamp
@@ -104,7 +129,19 @@ export class FrameChecks {
 				result.issues.push('face_off_center')
 		}
 		const pixels = frame.cropPixels(result.box ?? CENTER)
-		const quality = videoQuality(analyzeVideoPixels(pixels, 160, 160), qualityOptions)
+		const quality = videoQuality(analyzeVideoPixels(pixels, CROP_SIZE, CROP_SIZE), qualityOptions)
+		const blur = quality.issues.indexOf('blur')
+		if (
+			blur !== -1 &&
+			result.faceCount === 1 &&
+			result.box &&
+			Math.abs(result.yaw) > TURN_YAW_DEGREES &&
+			featuresAreReadable(pixels, CROP_SIZE, CROP_SIZE, featureCenters(face, result.box))
+		) {
+			quality.issues.splice(blur, 1)
+			quality.warnings.push('blur')
+			result.blurBlocksPose = true
+		}
 		result.metrics = quality.metrics
 		result.warnings = quality.warnings
 		result.issues.unshift(...quality.issues)

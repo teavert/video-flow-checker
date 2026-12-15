@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, truncate, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -91,15 +91,19 @@ describe.skipIf(!ffmpegReady)('native video decoding', () => {
 
 	it('samples source presentation times in order and honors display rotation', async () => {
 		const times: number[] = []
+		const rates: (number | undefined)[] = []
 		const duration = await decodeVideo(
 			join(directory, 'rotated.mp4'),
 			new AbortController().signal,
-			async (image, time) => {
+			async (image, time, _duration, rate) => {
 				expect([image.width, image.height]).toEqual([48, 64])
 				expect(image.data.length).toBe(48 * 64 * 3)
 				times.push(time)
+				rates.push(rate)
 			}
 		)
+		expect(rates[0]).toBeUndefined()
+		for (const rate of rates.slice(1)) expect(rate).toBeCloseTo(24)
 		expect(duration).toBe(1000)
 		expect(times).toHaveLength(5)
 		expect(times[0]).toBe(0)
@@ -117,6 +121,25 @@ describe.skipIf(!ffmpegReady)('native video decoding', () => {
 		)
 		await expect(decodeVideo(join(directory, 'over.mp4'), signal, noFrames)).rejects.toThrow(
 			/three-minute limit/
+		)
+	})
+
+	it('decodes uploads up to 256 MiB and rejects larger files', async () => {
+		const path = join(directory, 'padded.mp4')
+		const clip = await readFile(join(directory, 'clip.mp4'))
+		// A zero-size MP4 free box extends to EOF, so padding preserves the video.
+		const freeBox = Buffer.alloc(8)
+		freeBox.write('free', 4)
+		await writeFile(path, Buffer.concat([clip, freeBox]))
+		const maxBytes = 256 * 1024 * 1024
+		const signal = new AbortController().signal
+		for (const size of [32 * 1024 * 1024 + 1, maxBytes]) {
+			await truncate(path, size)
+			await expect(decodeVideo(path, signal, async () => {})).resolves.toBe(1000)
+		}
+		await truncate(path, maxBytes + 1)
+		await expect(decodeVideo(path, signal, async () => {})).rejects.toThrow(
+			'This file exceeds the 256 MiB limit.'
 		)
 	})
 

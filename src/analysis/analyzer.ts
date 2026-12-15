@@ -1,5 +1,6 @@
 import { ImportAssessment, type ImportReport } from './assessment'
 import type { FaceWorkerMessage } from './contracts'
+import { FrameRate } from './frame-rate'
 
 const MAX_DURATION_SECONDS = 180
 const SAMPLE_INTERVAL_MS = 180
@@ -48,11 +49,14 @@ export class ImportAnalyzer {
 			if (ready.type !== 'ready') throw new Error('The analysis models could not start.')
 			const assessment = new ImportAssessment()
 			let lastSample = -Infinity
+			// shortcut: counts presented frames, so playback drops on a slow machine lower the rate; use WebCodecs if that misfires.
+			const frameRate = new FrameRate()
 			while (!video.ended) {
 				const frame = await this.nextFrame()
 				if (!frame) break
 				this.checkDuration(frame.mediaTime)
 				const timestamp = frame.mediaTime * 1000
+				frameRate.add(frame.mediaTime)
 				if (timestamp - lastSample < SAMPLE_INTERVAL_MS) continue
 				// Pause during inference so slow hardware retains coverage of the whole clip.
 				video.pause()
@@ -61,7 +65,10 @@ export class ImportAnalyzer {
 					bitmap.close()
 					signal.throwIfAborted()
 				}
-				const result = await this.request({ type: 'frame', timestamp, bitmap }, [bitmap])
+				const result = await this.request(
+					{ type: 'frame', timestamp, bitmap, frameRate: frameRate.at(frame.mediaTime) },
+					[bitmap]
+				)
 				if (result.type !== 'analysis') throw new Error('The frame could not be analyzed.')
 				assessment.add(result)
 				lastSample = timestamp

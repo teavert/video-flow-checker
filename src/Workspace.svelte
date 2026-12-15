@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import { GUIDE_STEPS } from "./analysis/flow";
   import { POSE_LABELS } from "./results";
+  import { MAX_VIDEO_MIB } from "./shared-rules.mjs";
   let {
     local = false,
     disabled = false,
@@ -86,7 +87,7 @@
         onclick={() => fileInput.click()}
         {disabled}>Choose videos</button
       >
-      <p class="limits">MP4 or WebM · 32 MiB and 3 minutes per video</p>
+      <p class="limits">MP4 or WebM · {MAX_VIDEO_MIB} MiB and 3 minutes per video</p>
     </section>
 
     <aside class="guide" aria-labelledby="guide-title">

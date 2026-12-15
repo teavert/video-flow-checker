@@ -17,7 +17,7 @@ pnpm local
 
 Open [the local queue](http://127.0.0.1:5173/) or the address printed by the launcher. First launch prepares the pinned Windows analysis runtime and browser models, then builds the app. Subsequent launches reuse the verified assets. Keep the terminal running while processing. Closing it stops the service. Running `pnpm local` again reopens the saved queue.
 
-1. Drop files or choose them with the file picker. You can keep adding recordings across batches. Each recording must be an MP4 or WebM video, up to 32 MiB and at most three minutes long. The native decoder accepts up to 37,748,736 pixels per frame (for example, 6,144 × 6,144).
+1. Drop files or choose them with the file picker. You can keep adding recordings across batches. Each recording must be an MP4 or WebM video, up to 256 MiB and at most three minutes long. The native decoder accepts up to 37,748,736 pixels per frame (for example, 6,144 × 6,144).
 2. Let the browser finish transferring the files to the local service. If you refresh or close the tab during an import, reopen the queue, select **Resume imports**, and choose the original files. The service checks the saved portion of each interrupted file before continuing. Fully transferred files stay available to the queue.
 3. Select **Start queue**. The service decodes videos with FFmpeg and runs MediaPipe and the glasses classifier on the local CPU. Pausing lets checks already in progress finish. Service restarts recover unfinished work from the saved queue.
 4. Download the CSV to keep a report. The service deletes its working copy of each video after it saves a result or terminal error. Results remain available until you clear the batch. Your original files remain in their original directories.

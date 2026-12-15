@@ -15,13 +15,23 @@ export interface VideoQualityResult {
 	warnings: string[]
 }
 
-/** A fixed-size face crop keeps spatial thresholds comparable across cameras. */
-export function analyzeVideoPixels(
-	data: Uint8ClampedArray,
-	width: number,
-	height: number
-): VideoQualityMetrics {
-	const base = analyzePixels(data, width, height)
+type Point = { x: number; y: number }
+type Region = readonly [left: number, top: number, right: number, bottom: number]
+
+// Exclude the silhouette and sample both eyes, nose and mouth independently.
+const FEATURE_REGIONS: readonly Region[] = [
+	[0.15, 0.2, 0.5, 0.48],
+	[0.5, 0.2, 0.85, 0.48],
+	[0.3, 0.4, 0.7, 0.68],
+	[0.25, 0.62, 0.75, 0.85]
+]
+
+function isReadable({ detail, edgeRatio }: { detail: number; edgeRatio: number }): boolean {
+	// Independent axes retain motion-blur sensitivity when detail survives on the other axis.
+	return detail >= 1.1 && edgeRatio >= 1.035
+}
+
+function smoothedLuma(data: Uint8ClampedArray, width: number, height: number) {
 	const gray = new Float32Array(width * height)
 	const smooth = new Float32Array(gray.length)
 	for (let i = 0; i < gray.length; i++)
@@ -39,6 +49,94 @@ export function analyzeVideoPixels(
 				16
 		}
 	}
+	return { gray, smooth }
+}
+
+function measureFeature(
+	{ gray, smooth }: ReturnType<typeof smoothedLuma>,
+	width: number,
+	height: number,
+	[left, top, right, bottom]: Region,
+	residuals?: number[]
+) {
+	let fineX = 0,
+		fineY = 0,
+		coarseX = 0,
+		coarseY = 0,
+		lap = 0,
+		highlights = 0,
+		flatEdges = 0,
+		count = 0
+	for (
+		let y = Math.max(3, Math.floor(top * height));
+		y < Math.min(height - 3, bottom * height);
+		y++
+	) {
+		for (
+			let x = Math.max(3, Math.floor(left * width));
+			x < Math.min(width - 3, right * width);
+			x++
+		) {
+			const p = y * width + x
+			fineX += Math.abs(smooth[p + 1] - smooth[p - 1])
+			fineY += Math.abs(smooth[p + width] - smooth[p - width])
+			coarseX += Math.abs(smooth[p + 2] - smooth[p - 2]) / 2
+			coarseY += Math.abs(smooth[p + width * 2] - smooth[p - width * 2]) / 2
+			lap += Math.abs(
+				smooth[p - 1] + smooth[p + 1] + smooth[p - width] + smooth[p + width] - 4 * smooth[p]
+			)
+			if (residuals) {
+				residuals.push(Math.abs(gray[p] - smooth[p]))
+				if (gray[p] > 235) highlights++
+				const rawEdge = Math.abs(gray[p + 1] - gray[p]) + Math.abs(gray[p + width] - gray[p])
+				if (rawEdge < 0.5) flatEdges++
+			}
+			count++
+		}
+	}
+	return {
+		detail: lap / Math.max(1, count),
+		edgeRatio: Math.min(fineX / Math.max(0.001, coarseX), fineY / Math.max(0.001, coarseY)),
+		highlightCoverage: highlights / Math.max(1, count),
+		flatEdges,
+		count
+	}
+}
+
+/** Recheck blur at the actual feature locations of a turned face. */
+export function featuresAreReadable(
+	data: Uint8ClampedArray,
+	width: number,
+	height: number,
+	centers: readonly Point[]
+): boolean {
+	if (centers.length !== FEATURE_REGIONS.length) return false
+	const luma = smoothedLuma(data, width, height)
+	return FEATURE_REGIONS.every(([left, top, right, bottom], i) => {
+		const { x, y } = centers[i]
+		if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return false
+		const halfWidth = (right - left) / 2
+		const halfHeight = (bottom - top) / 2
+		return isReadable(
+			measureFeature(luma, width, height, [
+				x - halfWidth,
+				y - halfHeight,
+				x + halfWidth,
+				y + halfHeight
+			])
+		)
+	})
+}
+
+/** A fixed-size face crop keeps spatial thresholds comparable across cameras. */
+export function analyzeVideoPixels(
+	data: Uint8ClampedArray,
+	width: number,
+	height: number
+): VideoQualityMetrics {
+	const base = analyzePixels(data, width, height)
+	const luma = smoothedLuma(data, width, height)
+	const { gray } = luma
 	// Repeated edge discontinuities across an 8-pixel grid indicate JPEG blocking.
 	let boundary = 0,
 		interior = 0,
@@ -71,51 +169,13 @@ export function analyzeVideoPixels(
 	let featureHighlightCoverage = 0
 	let flatEdges = 0,
 		edges = 0
-	// Exclude the silhouette and sample both eyes, nose and mouth independently.
-	for (const [left, top, right, bottom] of [
-		[0.15, 0.2, 0.5, 0.48],
-		[0.5, 0.2, 0.85, 0.48],
-		[0.3, 0.4, 0.7, 0.68],
-		[0.25, 0.62, 0.75, 0.85]
-	]) {
-		let fineX = 0,
-			fineY = 0,
-			coarseX = 0,
-			coarseY = 0,
-			lap = 0,
-			highlights = 0,
-			count = 0
-		for (
-			let y = Math.max(3, Math.floor(top * height));
-			y < Math.min(height - 3, bottom * height);
-			y++
-		) {
-			for (
-				let x = Math.max(3, Math.floor(left * width));
-				x < Math.min(width - 3, right * width);
-				x++
-			) {
-				const p = y * width + x
-				if (gray[p] > 235) highlights++
-				const gx = Math.abs(smooth[p + 1] - smooth[p - 1]),
-					gy = Math.abs(smooth[p + width] - smooth[p - width])
-				fineX += gx
-				fineY += gy
-				coarseX += Math.abs(smooth[p + 2] - smooth[p - 2]) / 2
-				coarseY += Math.abs(smooth[p + width * 2] - smooth[p - width * 2]) / 2
-				lap += Math.abs(
-					smooth[p - 1] + smooth[p + 1] + smooth[p - width] + smooth[p + width] - 4 * smooth[p]
-				)
-				residuals.push(Math.abs(gray[p] - smooth[p]))
-				const rawEdge = Math.abs(gray[p + 1] - gray[p]) + Math.abs(gray[p + width] - gray[p])
-				if (rawEdge < 0.5) flatEdges++
-				edges++
-				count++
-			}
-		}
-		featureHighlightCoverage = Math.max(featureHighlightCoverage, highlights / Math.max(1, count))
-		details.push(lap / Math.max(1, count))
-		ratios.push(Math.min(fineX / Math.max(0.001, coarseX), fineY / Math.max(0.001, coarseY)))
+	for (const region of FEATURE_REGIONS) {
+		const feature = measureFeature(luma, width, height, region, residuals)
+		featureHighlightCoverage = Math.max(featureHighlightCoverage, feature.highlightCoverage)
+		flatEdges += feature.flatEdges
+		edges += feature.count
+		details.push(feature.detail)
+		ratios.push(feature.edgeRatio)
 	}
 	details.sort((a, b) => a - b)
 	ratios.sort((a, b) => a - b)
@@ -146,9 +206,7 @@ export function videoQuality(
 	const issues: string[] = [],
 		warnings: string[] = []
 	const add = (reason: string, severe: boolean) => (severe ? issues : warnings).push(reason)
-	// Wide soft edges approach a ratio of 1. Independent axes retain motion blur
-	// sensitivity when detail survives in the perpendicular direction.
-	const readable = metrics.detail >= 1.1 && metrics.edgeRatio >= 1.035
+	const readable = isReadable(metrics)
 	if (
 		metrics.luma < 65 &&
 		(metrics.clippedDark > 0.08 || metrics.contrast < Math.min(22, metrics.luma * 0.3))

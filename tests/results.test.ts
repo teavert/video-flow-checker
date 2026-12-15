@@ -4,7 +4,7 @@ import {
   ImportAssessment,
   type FaceAnalysis,
 } from "../src/analysis";
-import { fileIssue, LIMIT_BYTES, meetsGuide, resultsCsv } from "../src/results";
+import { fileIssue, meetsGuide, resultsCsv } from "../src/results";
 
 function takePose(
   assessment: ImportAssessment,
@@ -41,17 +41,17 @@ function withPoses(yaws: number[]) {
 
 describe("video guide results", () => {
   it("accepts the ordered holds and rejects out-of-order holds", () => {
-    const correct = withPoses([0, 0.3, -0.3, 0.3, 0]);
+    const correct = withPoses([0, 30, -30, 30, 0]);
     expect(correct.completedSteps).toEqual(GUIDE_STEPS);
     expect(meetsGuide(correct)).toBe(true);
 
-    const outOfOrder = withPoses([0, -0.3, 0.3, -0.3, 0]);
+    const outOfOrder = withPoses([0, -30, 30, -30, 0]);
     expect(outOfOrder.completedSteps).toEqual(["center", "left", "right"]);
     expect(meetsGuide(outOfOrder)).toBe(false);
   });
 
   it("requires at least 90% usable samples and a completed guide", () => {
-    const complete = { ...withPoses([0, 0.3, -0.3, 0.3, 0]), samples: 1000 };
+    const complete = { ...withPoses([0, 30, -30, 30, 0]), samples: 1000 };
     expect(meetsGuide({ ...complete, usable: 900 })).toBe(true);
     expect(meetsGuide({ ...complete, usable: 899 })).toBe(false);
     expect(meetsGuide({ ...complete, usable: 900, completedSteps: [] })).toBe(
@@ -60,12 +60,16 @@ describe("video guide results", () => {
   });
 
   it("checks the format and size of each file", () => {
+    const maxBytes = 256 * 1024 * 1024;
     expect(
-      fileIssue({ name: "clip.MP4", type: "", size: LIMIT_BYTES }),
+      fileIssue({ name: "clip.MP4", type: "", size: 32 * 1024 * 1024 + 1 }),
     ).toBeUndefined();
     expect(
-      fileIssue({ name: "clip.mp4", type: "", size: LIMIT_BYTES + 1 }),
-    ).toMatch(/32 MiB/);
+      fileIssue({ name: "clip.MP4", type: "", size: maxBytes }),
+    ).toBeUndefined();
+    expect(
+      fileIssue({ name: "clip.mp4", type: "", size: maxBytes + 1 }),
+    ).toBe("This file exceeds the 256 MiB limit.");
     expect(
       fileIssue({ name: "clip.webm", type: "video/webm", size: 0 }),
     ).toMatch(/empty/);
@@ -75,7 +79,7 @@ describe("video guide results", () => {
   });
 
   it("exports one row per file, quoting names and neutralizing formulas", () => {
-    const report = withPoses([0, 0.3, -0.3, 0.3, 0]);
+    const report = withPoses([0, 30, -30, 30, 0]);
     const csv = resultsCsv([
       {
         id: 1,
